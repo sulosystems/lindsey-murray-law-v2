@@ -774,7 +774,8 @@
 
   // Team: staff, headshots and order are managed by the firm at /portal
   (async () => {
-    const SB = 'https://cgoihmrqqferwgxrfowa.supabase.co', KEY = 'sb_publishable_HBw5Nvq--sXH11ghig_p2A_rd5BZFWQ', SITE = 'lindsey-murray';
+    const SB = 'https://cgoihmrqqferwgxrfowa.supabase.co', KEY = 'sb_publishable_HBw5Nvq--sXH11ghig_p2A_rd5BZFWQ';
+    const SITE = new URLSearchParams(location.search).get('team') === 'demo' ? 'demo' : 'lindsey-murray'; // ?team=demo previews the sample team used for portal demos
     try {
       const r = await fetch(`${SB}/rest/v1/staff?select=name,role,bio,photo_path&site=eq.${SITE}&published=is.true&order=sort_order.asc,created_at.asc`, { headers: { apikey: KEY } });
       if (!r.ok) return;

@@ -126,6 +126,7 @@
   .toast.show { opacity: 1; transform: translateX(-50%); }
   .toast.ok { border-left-color: #5fb784; }
 
+  .demo-banner { background: #fff8e6; border: 1px solid #ecd9a3; border-left: 4px solid #d9a21b; padding: .8rem 1rem; font-size: .93rem; margin-bottom: 1.8rem; }
   .pfoot { text-align: center; font-size: .8rem; color: var(--grey); padding: 1.4rem 0 1.8rem; }
 
   @media (max-width: 760px) {
@@ -189,6 +190,7 @@
 
   <!-- Dashboard -->
   <section id="dashView" hidden>
+    <div class="demo-banner" id="demoBanner" hidden><strong>Demo mode.</strong> You're editing a sample team. Changes only show on the website preview, never on the live site.</div>
     <div class="dash-head">
       <div>
         <div class="eyebrow">Your Website</div>
@@ -278,7 +280,8 @@
 <script>
   const SB_URL = 'https://cgoihmrqqferwgxrfowa.supabase.co';
   const SB_KEY = 'sb_publishable_HBw5Nvq--sXH11ghig_p2A_rd5BZFWQ';
-  const SITE = 'lindsey-murray';
+  const HOME_SITE = 'lindsey-murray', DEMO_SITE = 'demo';
+  let SITE = HOME_SITE;
   const BUCKET = 'headshots';
 
   const sb = supabase.createClient(SB_URL, SB_KEY);
@@ -313,8 +316,15 @@
   async function boot() {
     const { data: { session } } = await sb.auth.getSession();
     if (!session) return view('loginView');
-    const { data, error } = await sb.from('site_editors').select('site').eq('site', SITE);
-    if (error || !data.length) return view('denyView');
+    const { data, error } = await sb.from('site_editors').select('site');
+    const sites = (data || []).map(r => r.site);
+    if (error) return view('denyView');
+    if (sites.includes(HOME_SITE)) SITE = HOME_SITE;
+    else if (sites.includes(DEMO_SITE)) SITE = DEMO_SITE;
+    else return view('denyView');
+    const demo = SITE === DEMO_SITE;
+    $('demoBanner').hidden = !demo;
+    document.querySelectorAll('a[href="../#team"], a[data-site-link]').forEach(a => { a.dataset.siteLink = '1'; a.href = demo ? '../?team=demo#team' : '../#team'; });
     view('dashView');
     load();
   }
