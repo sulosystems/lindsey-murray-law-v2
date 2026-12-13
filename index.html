@@ -63,6 +63,7 @@
   img { display: block; max-width: 100%; }
   .container { width: min(1200px, 92%); margin: 0 auto; }
   .icon { width: 1em; height: 1em; flex: none; }
+  [hidden] { display: none !important; }
   ::selection { background: var(--red); color: #fff; }
 
   /* ===== Type ===== */
@@ -301,6 +302,22 @@
     html { scroll-behavior: auto; }
   }
 
+  /* ===== Team (loaded from the client portal) ===== */
+  .team { background: var(--white); scroll-margin-top: 70px; }
+  .team .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 2rem; margin-bottom: 3.2rem; flex-wrap: wrap; }
+  .team .head p { color: var(--muted); max-width: 440px; }
+  .team-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 2.4rem 2rem; }
+  .member { width: 270px; }
+  .member .ph { position: relative; padding: 0 14px 14px 0; }
+  .member .ph::before { content: ""; position: absolute; right: 0; bottom: 0; width: 72%; height: 72%; border: 3px solid var(--red); }
+  .member .ph img, .member .ph .mono { position: relative; display: block; width: 100%; aspect-ratio: 4/5; height: auto; object-fit: cover; box-shadow: var(--shadow); background: var(--mist); }
+  .member .ph .mono { display: grid; place-items: center; background: var(--char); color: #fff; font-family: var(--cond); font-size: 3.4rem; font-weight: 600; letter-spacing: .04em; }
+  .member h3 { margin-top: 1.3rem; font-size: 1.45rem; }
+  .member .rl { margin-top: .25rem; font-family: var(--cond); font-size: .92rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--red); }
+  .member .rl::after { content: ""; display: block; width: 46px; border-top: 3px solid var(--char); border-bottom: 1px solid var(--char); padding-top: 2px; margin-top: .75rem; }
+  .member p { margin-top: .8rem; font-size: .96rem; color: var(--text); white-space: pre-line; }
+  @media (max-width: 640px) { .member { width: min(320px, 100%); } }
+
   /* ===== Responsive ===== */
   @media (max-width: 1100px) {
     .menu, .nav > .btn { display: none; }
@@ -416,6 +433,7 @@
         <button type="button" aria-haspopup="true">About <svg class="icon chev"><use href="#chev"/></svg></button>
         <ul class="dropdown">
           <li><a href="#attorney">Meet Lindsey</a></li>
+          <li data-team-link hidden><a href="#team">Our Team</a></li>
           <li><a href="#why">Why Choose Us</a></li>
           <li><a href="#areas">Areas We Serve</a></li>
           <li><a href="#faq">FAQ</a></li>
@@ -489,6 +507,20 @@
         </ul>
         <a href="#contact" class="btn btn-red">Schedule a Meeting <svg class="icon"><use href="#arrow"/></svg></a>
       </div>
+    </div>
+  </section>
+
+  <!-- ===== TEAM (managed by the client in /portal) ===== -->
+  <section class="team" id="team" hidden>
+    <div class="container">
+      <div class="head rv">
+        <div>
+          <div class="eyebrow">Our Team</div>
+          <h2>Meet the <em>Team</em></h2>
+        </div>
+        <p>The people you'll work with at our downtown Lubbock office.</p>
+      </div>
+      <div class="team-grid" id="teamGrid"></div>
     </div>
   </section>
 
@@ -667,6 +699,7 @@
         <li><a href="#practice">Wills &amp; Estate Planning</a></li>
         <li><a href="#practice">Consumer Law</a></li>
         <li><a href="#attorney">Meet Lindsey</a></li>
+        <li data-team-link hidden><a href="#team">Our Team</a></li>
         <li><a href="#faq">FAQ</a></li>
         <li><a href="#contact">Contact</a></li>
       </ul>
@@ -738,6 +771,42 @@
     document.getElementById('formOk').style.display = 'block';
     f.reset();
   });
+
+  // Team: staff, headshots and order are managed by the firm at /portal
+  (async () => {
+    const SB = 'https://cgoihmrqqferwgxrfowa.supabase.co', KEY = 'sb_publishable_HBw5Nvq--sXH11ghig_p2A_rd5BZFWQ', SITE = 'lindsey-murray';
+    try {
+      const r = await fetch(`${SB}/rest/v1/staff?select=name,role,bio,photo_path&site=eq.${SITE}&published=is.true&order=sort_order.asc,created_at.asc`, { headers: { apikey: KEY } });
+      if (!r.ok) return;
+      const staff = await r.json();
+      if (!staff.length) return;
+      const grid = document.getElementById('teamGrid');
+      staff.forEach((m, i) => {
+        const el = document.createElement('article');
+        el.className = 'member rv' + (i % 3 ? ' d' + (i % 3) : '');
+        const ph = document.createElement('div'); ph.className = 'ph';
+        if (m.photo_path) {
+          const img = new Image();
+          img.src = `${SB}/storage/v1/object/public/headshots/${m.photo_path}`;
+          img.alt = `${m.name}${m.role ? ', ' + m.role : ''}`; img.width = 800; img.height = 1000; img.loading = 'lazy';
+          ph.append(img);
+        } else {
+          const mono = document.createElement('div'); mono.className = 'mono';
+          mono.textContent = m.name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+          mono.setAttribute('aria-hidden', 'true'); ph.append(mono);
+        }
+        const h = document.createElement('h3'); h.textContent = m.name;
+        el.append(ph, h);
+        if (m.role) { const rl = document.createElement('div'); rl.className = 'rl'; rl.textContent = m.role; el.append(rl); }
+        if (m.bio) { const p = document.createElement('p'); p.textContent = m.bio; el.append(p); }
+        grid.append(el);
+      });
+      document.getElementById('team').hidden = false;
+      document.querySelectorAll('[data-team-link]').forEach(li => li.hidden = false);
+      document.querySelectorAll('#team .rv').forEach(el => io.observe(el));
+      if (location.hash === '#team') document.getElementById('team').scrollIntoView();
+    } catch (e) { /* keep the section hidden if the portal can't be reached */ }
+  })();
 
   document.getElementById('yr').textContent = new Date().getFullYear();
 </script>

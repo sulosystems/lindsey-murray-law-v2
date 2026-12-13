@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Website Portal | Lindsey Murray, Attorney at Law</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#363b3a">
+<link rel="icon" href="../assets/lindsey-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:wght@500;600;700&family=Fira+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --red: #c62b3e; --red-dk: #a3202f; --char: #363b3a; --char-dk: #2a2e2d;
+    --grey: #959392; --grey-lt: #d9d6d2; --paper: #fbf9f6; --mist: #f3f1ee;
+    --text: #4a4f4e; --muted: #767a79; --line: #dedad5; --ok: #2f7a4f;
+    --cond: "Fira Sans Condensed", "Arial Narrow", sans-serif;
+    --sans: "Fira Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --shadow: 0 24px 50px -28px rgba(42,46,45,.45);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+  body { font-family: var(--sans); color: var(--text); background: var(--paper); line-height: 1.6; font-size: 16px; -webkit-font-smoothing: antialiased; min-height: 100vh; display: flex; flex-direction: column; }
+  a { color: inherit; }
+  img { display: block; max-width: 100%; }
+  h1, h2, h3 { font-family: var(--cond); font-weight: 600; color: var(--char-dk); line-height: 1.1; }
+  button, input, textarea { font: inherit; color: inherit; }
+  .icon { width: 1em; height: 1em; flex: none; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; padding: .8rem 1.4rem; font-family: var(--cond); font-weight: 600; font-size: .98rem; letter-spacing: .07em; text-transform: uppercase; border: 2px solid transparent; background: none; cursor: pointer; text-decoration: none; transition: background .2s, color .2s, border-color .2s; white-space: nowrap; }
+  .btn:disabled { opacity: .55; cursor: wait; }
+  .btn-red { background: var(--red); color: #fff; }
+  .btn-red:hover:not(:disabled) { background: var(--red-dk); }
+  .btn-line { border-color: var(--char); color: var(--char); }
+  .btn-line:hover { background: var(--char); color: #fff; }
+  .btn-ghost { color: var(--muted); padding: .8rem 1rem; }
+  .btn-ghost:hover { color: var(--red); }
+  .btn-sm { padding: .5rem .9rem; font-size: .85rem; }
+
+  /* Top bar */
+  .bar { background: #fff; border-bottom: 3px solid var(--char); position: relative; }
+  .bar::after { content: ""; position: absolute; left: 0; right: 0; bottom: -7px; border-bottom: 1px solid var(--char); }
+  .bar .in { width: min(1080px, 92%); margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .9rem 0; }
+  .brand { display: flex; align-items: center; gap: .8rem; text-decoration: none; }
+  .brand img { width: 46px; height: 46px; }
+  .brand strong { display: block; font-family: var(--cond); font-size: 1.35rem; color: var(--red); line-height: 1; }
+  .brand small { display: block; font-family: var(--cond); font-weight: 600; font-size: .82rem; letter-spacing: .12em; text-transform: uppercase; color: var(--char); margin-top: .2rem; }
+  .bar nav { display: flex; align-items: center; gap: .2rem; }
+
+  main { flex: 1; width: min(1080px, 92%); margin: 0 auto; padding: 3.2rem 0 4rem; }
+  .eyebrow { display: inline-flex; align-items: center; gap: .6rem; font-family: var(--cond); font-size: .85rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--red); margin-bottom: .6rem; }
+  .eyebrow::before { content: ""; width: 8px; height: 8px; transform: rotate(45deg); background: var(--red); }
+
+  /* Login */
+  .login { max-width: 430px; margin: 2rem auto 0; background: #fff; border: 1px solid var(--line); border-top: 4px solid var(--red); padding: 2.4rem 2.2rem; box-shadow: var(--shadow); }
+  .login h1 { font-size: 2rem; }
+  .login p.sub { color: var(--muted); margin: .4rem 0 1.6rem; }
+  .field { margin-bottom: 1.1rem; }
+  .field label { display: block; font-family: var(--cond); font-weight: 600; font-size: .85rem; letter-spacing: .09em; text-transform: uppercase; color: var(--char); margin-bottom: .35rem; }
+  .field input, .field textarea { width: 100%; padding: .8rem .9rem; border: 1px solid var(--grey-lt); background: #fff; border-radius: 0; outline: none; transition: border-color .2s, box-shadow .2s; }
+  .field textarea { min-height: 150px; resize: vertical; line-height: 1.55; }
+  .field input:focus, .field textarea:focus { border-color: var(--red); box-shadow: 0 0 0 3px rgba(198,43,62,.12); }
+  .field .hint { display: flex; justify-content: space-between; font-size: .82rem; color: var(--muted); margin-top: .3rem; }
+  .err { color: var(--red-dk); background: #fbecee; border-left: 3px solid var(--red); padding: .7rem .9rem; font-size: .92rem; margin-bottom: 1rem; }
+  .login .foot { margin-top: 1.4rem; font-size: .88rem; color: var(--muted); }
+
+  /* Dashboard */
+  .dash-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1.5rem; flex-wrap: wrap; margin-bottom: 2rem; }
+  .dash-head h1 { font-size: clamp(2rem, 4vw, 2.6rem); }
+  .dash-head p { color: var(--muted); max-width: 560px; margin-top: .4rem; }
+  .list { background: #fff; border: 1px solid var(--line); border-top: 3px solid var(--char); }
+  .row { display: grid; grid-template-columns: auto 64px 1fr auto auto; align-items: center; gap: 1.1rem; padding: 1rem 1.2rem; border-bottom: 1px solid var(--line); }
+  .row:last-child { border-bottom: 0; }
+  .order { display: flex; flex-direction: column; gap: 2px; }
+  .order button { width: 30px; height: 24px; display: grid; place-items: center; border: 1px solid var(--line); background: #fff; cursor: pointer; color: var(--char); }
+  .order button:hover:not(:disabled) { border-color: var(--red); color: var(--red); }
+  .order button:disabled { opacity: .3; cursor: default; }
+  .thumb { width: 64px; aspect-ratio: 4/5; object-fit: cover; background: var(--mist); }
+  .thumb.mono { display: grid; place-items: center; background: var(--char); color: #fff; font-family: var(--cond); font-weight: 600; font-size: 1.3rem; }
+  .who strong { display: block; font-family: var(--cond); font-size: 1.2rem; font-weight: 600; color: var(--char-dk); }
+  .who span { font-size: .9rem; color: var(--muted); }
+  .who em { font-style: normal; display: block; font-size: .82rem; color: var(--grey); margin-top: .15rem; }
+  .chip { font-family: var(--cond); font-weight: 600; font-size: .78rem; letter-spacing: .1em; text-transform: uppercase; padding: .3rem .65rem; border: 1px solid; white-space: nowrap; }
+  .chip.on { color: var(--ok); border-color: #b9d8c5; background: #eef7f1; }
+  .chip.off { color: var(--muted); border-color: var(--line); background: var(--mist); }
+  .acts { display: flex; gap: .2rem; }
+  .empty { text-align: center; padding: 3.6rem 1.5rem; }
+  .empty h2 { font-size: 1.5rem; margin-bottom: .4rem; }
+  .empty p { color: var(--muted); margin-bottom: 1.4rem; }
+  .note { margin-top: 1.4rem; font-size: .9rem; color: var(--muted); display: flex; gap: .5rem; align-items: center; }
+  .note a { color: var(--red); font-weight: 500; }
+
+  /* Modal */
+  .modal { position: fixed; inset: 0; z-index: 50; background: rgba(42,46,45,.55); display: grid; place-items: center; padding: 1.2rem; overflow-y: auto; }
+  .sheet { background: #fff; width: min(860px, 100%); border-top: 4px solid var(--red); box-shadow: 0 40px 80px -30px rgba(0,0,0,.5); max-height: calc(100vh - 2.4rem); overflow-y: auto; }
+  .sheet.small { width: min(440px, 100%); }
+  .sheet header { display: flex; justify-content: space-between; align-items: center; padding: 1.3rem 1.6rem; border-bottom: 1px solid var(--line); }
+  .sheet header h2 { font-size: 1.5rem; }
+  .x { background: none; border: 0; font-size: 1.6rem; line-height: 1; cursor: pointer; color: var(--muted); width: 36px; height: 36px; }
+  .x:hover { color: var(--red); }
+  .sheet .body { padding: 1.6rem; }
+  .sheet footer { display: flex; justify-content: flex-end; gap: .6rem; padding: 1.1rem 1.6rem; border-top: 1px solid var(--line); background: var(--paper); }
+  .edit-grid { display: grid; grid-template-columns: 300px 1fr; gap: 2rem; }
+
+  /* Photo / cropper */
+  .photo-lbl { font-family: var(--cond); font-weight: 600; font-size: .85rem; letter-spacing: .09em; text-transform: uppercase; color: var(--char); margin-bottom: .35rem; display: block; }
+  .stage { position: relative; width: 100%; aspect-ratio: 4/5; background: var(--mist); border: 2px dashed var(--grey-lt); overflow: hidden; touch-action: none; user-select: none; }
+  .stage.drag { border-color: var(--red); background: #fbecee; }
+  .stage.has { border-style: solid; border-color: var(--char); cursor: grab; }
+  .stage.has:active { cursor: grabbing; }
+  .stage canvas { width: 100%; height: 100%; display: block; }
+  .stage .drop { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: .6rem; padding: 1.2rem; color: var(--muted); font-size: .92rem; cursor: pointer; }
+  .stage .drop svg { width: 42px; height: 42px; color: var(--grey); }
+  .stage .drop strong { color: var(--char); font-family: var(--cond); font-size: 1.05rem; letter-spacing: .04em; }
+  .zoom { display: flex; align-items: center; gap: .7rem; margin-top: .8rem; font-size: .85rem; color: var(--muted); }
+  .zoom input { flex: 1; accent-color: var(--red); }
+  .photo-acts { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: .6rem; }
+  .tip { font-size: .82rem; color: var(--muted); margin-top: .5rem; }
+  .toggle { display: flex; align-items: center; gap: .8rem; cursor: pointer; margin-top: .4rem; }
+  .toggle input { width: 20px; height: 20px; accent-color: var(--red); }
+  .toggle span { font-size: .95rem; }
+
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); background: var(--char); color: #fff; padding: .85rem 1.3rem; border-left: 4px solid var(--red); box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: .3s; z-index: 60; font-size: .95rem; }
+  .toast.show { opacity: 1; transform: translateX(-50%); }
+  .toast.ok { border-left-color: #5fb784; }
+
+  .pfoot { text-align: center; font-size: .8rem; color: var(--grey); padding: 1.4rem 0 1.8rem; }
+
+  @media (max-width: 760px) {
+    .edit-grid { grid-template-columns: 1fr; }
+    .stage-wrap { max-width: 300px; }
+    .row { grid-template-columns: auto 56px 1fr; }
+    .row .chip { grid-column: 3; justify-self: start; }
+    .row .acts { grid-column: 1 / -1; justify-content: flex-end; }
+    .bar .brand small { display: none; }
+    .bar nav .btn span { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></symbol>
+</svg>
+
+<div class="bar">
+  <div class="in">
+    <a class="brand" href="./">
+      <img src="../assets/lindsey-logo.png" alt="" width="46" height="46">
+      <div><strong>Lindsey Murray</strong><small>Website Portal</small></div>
+    </a>
+    <nav id="nav" hidden>
+      <a class="btn btn-ghost btn-sm" href="../#team" target="_blank" rel="noopener"><svg class="icon"><use href="#i-ext"/></svg><span>View website</span></a>
+      <button class="btn btn-ghost btn-sm" type="button" id="pwBtn">Password</button>
+      <button class="btn btn-line btn-sm" type="button" id="outBtn">Sign out</button>
+    </nav>
+  </div>
+</div>
+
+<main>
+  <!-- Sign in -->
+  <section id="loginView" hidden>
+    <form class="login" id="loginForm" novalidate>
+      <div class="eyebrow">Website Portal</div>
+      <h1>Sign in</h1>
+      <p class="sub">Manage the team members shown on your website.</p>
+      <div class="err" id="loginErr" hidden></div>
+      <div class="field"><label for="lEmail">Email</label><input id="lEmail" type="email" autocomplete="username" required></div>
+      <div class="field"><label for="lPw">Password</label><input id="lPw" type="password" autocomplete="current-password" required></div>
+      <button class="btn btn-red" style="width:100%" id="loginBtn">Sign in</button>
+      <p class="foot">Forgot your password? Contact Sulo Systems and we'll reset it for you.</p>
+    </form>
+  </section>
+
+  <!-- No access -->
+  <section id="denyView" hidden>
+    <div class="login">
+      <h1>No access</h1>
+      <p class="sub">This account isn't set up to manage this website. Contact Sulo Systems if you think this is a mistake.</p>
+      <button class="btn btn-line" type="button" onclick="signOut()">Sign out</button>
+    </div>
+  </section>
+
+  <!-- Dashboard -->
+  <section id="dashView" hidden>
+    <div class="dash-head">
+      <div>
+        <div class="eyebrow">Your Website</div>
+        <h1>Team Members</h1>
+        <p>Add your staff, upload their headshots and choose the order they appear in. Changes show on your website as soon as you save.</p>
+      </div>
+      <button class="btn btn-red" type="button" id="addBtn"><svg class="icon"><use href="#i-plus"/></svg>Add team member</button>
+    </div>
+    <div class="list" id="list"></div>
+    <p class="note">The team section on your website stays hidden until at least one team member is set to show. <a href="../#team" target="_blank" rel="noopener">See it live</a></p>
+  </section>
+</main>
+
+<p class="pfoot">Website portal by Sulo Systems</p>
+
+<!-- Add / edit -->
+<div class="modal" id="editModal" hidden>
+  <form class="sheet" id="editForm" novalidate>
+    <header><h2 id="editTitle">Add team member</h2><button class="x" type="button" data-close aria-label="Close">&times;</button></header>
+    <div class="body">
+      <div class="err" id="editErr" hidden></div>
+      <div class="edit-grid">
+        <div class="stage-wrap">
+          <span class="photo-lbl">Headshot</span>
+          <div class="stage" id="stage">
+            <canvas id="cv" width="800" height="1000"></canvas>
+            <div class="drop" id="drop">
+              <svg><use href="#i-cam"/></svg>
+              <strong>Upload a photo</strong>
+              <span>Click to choose, or drag a photo here.<br>JPG, PNG or HEIC.</span>
+            </div>
+          </div>
+          <input type="file" id="file" accept="image/*" hidden>
+          <div class="zoom" id="zoomRow" hidden><span>Zoom</span><input type="range" id="zoom" min="1" max="3" step="0.01" value="1" aria-label="Zoom"></div>
+          <div class="photo-acts" id="photoActs" hidden>
+            <button class="btn btn-line btn-sm" type="button" id="replaceBtn">Replace photo</button>
+            <button class="btn btn-ghost btn-sm" type="button" id="removePhotoBtn">Remove</button>
+          </div>
+          <p class="tip" id="cropTip" hidden>Drag the photo to position it. Use zoom to frame the face.</p>
+        </div>
+        <div>
+          <div class="field"><label for="fName">Full name</label><input id="fName" maxlength="120" required placeholder="e.g. Jane Smith"></div>
+          <div class="field"><label for="fRole">Title</label><input id="fRole" maxlength="120" placeholder="e.g. Paralegal, Legal Assistant, Office Manager"></div>
+          <div class="field"><label for="fBio">Short bio <span style="text-transform:none;letter-spacing:0;font-weight:500;color:var(--muted)">(optional)</span></label><textarea id="fBio" maxlength="700" placeholder="A few sentences about their background and what they help clients with."></textarea><div class="hint"><span>Two to four sentences works best.</span><span id="bioCount">0 / 700</span></div></div>
+          <label class="toggle"><input type="checkbox" id="fPub" checked><span>Show on website</span></label>
+        </div>
+      </div>
+    </div>
+    <footer>
+      <button class="btn btn-ghost" type="button" data-close>Cancel</button>
+      <button class="btn btn-red" id="saveBtn">Save</button>
+    </footer>
+  </form>
+</div>
+
+<!-- Confirm delete -->
+<div class="modal" id="delModal" hidden>
+  <div class="sheet small">
+    <header><h2>Remove team member?</h2><button class="x" type="button" data-close aria-label="Close">&times;</button></header>
+    <div class="body"><p id="delText"></p></div>
+    <footer>
+      <button class="btn btn-ghost" type="button" data-close>Cancel</button>
+      <button class="btn btn-red" type="button" id="delGo">Remove</button>
+    </footer>
+  </div>
+</div>
+
+<!-- Change password -->
+<div class="modal" id="pwModal" hidden>
+  <form class="sheet small" id="pwForm" novalidate>
+    <header><h2>Change password</h2><button class="x" type="button" data-close aria-label="Close">&times;</button></header>
+    <div class="body">
+      <div class="err" id="pwErr" hidden></div>
+      <div class="field"><label for="pw1">New password</label><input id="pw1" type="password" autocomplete="new-password" minlength="10" required></div>
+      <div class="field"><label for="pw2">Confirm new password</label><input id="pw2" type="password" autocomplete="new-password" required></div>
+      <p class="tip">At least 10 characters.</p>
+    </div>
+    <footer>
+      <button class="btn btn-ghost" type="button" data-close>Cancel</button>
+      <button class="btn btn-red" id="pwSave">Update password</button>
+    </footer>
+  </form>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+  const SB_URL = 'https://cgoihmrqqferwgxrfowa.supabase.co';
+  const SB_KEY = 'sb_publishable_HBw5Nvq--sXH11ghig_p2A_rd5BZFWQ';
+  const SITE = 'lindsey-murray';
+  const BUCKET = 'headshots';
+
+  const sb = supabase.createClient(SB_URL, SB_KEY);
+  const $ = id => document.getElementById(id);
+  const photoUrl = path => `${SB_URL}/storage/v1/object/public/${BUCKET}/${path}`;
+  const initials = n => n.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+  let staff = [];
+
+  // ---------- helpers ----------
+  let toastT;
+  function toast(msg, ok = true) {
+    const t = $('toast'); t.textContent = msg; t.className = 'toast show' + (ok ? ' ok' : '');
+    clearTimeout(toastT); toastT = setTimeout(() => t.className = 'toast', 3200);
+  }
+  function showErr(el, msg) { el.textContent = msg; el.hidden = !msg; }
+  function openModal(m) { m.hidden = false; document.body.style.overflow = 'hidden'; }
+  function closeModal(m) { m.hidden = true; document.body.style.overflow = ''; }
+  document.querySelectorAll('.modal').forEach(m => {
+    m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-close]')) closeModal(m); });
+  });
+  addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.modal:not([hidden])').forEach(closeModal); });
+  function view(name) { ['loginView', 'denyView', 'dashView'].forEach(v => $(v).hidden = v !== name); $('nav').hidden = name !== 'dashView'; }
+  function friendly(err) {
+    const m = (err && err.message) || String(err);
+    if (/Invalid login/i.test(m)) return 'That email and password don\'t match. Please try again.';
+    if (/Failed to fetch|NetworkError/i.test(m)) return 'Can\'t reach the server. Check your internet connection and try again.';
+    if (/JWT|expired/i.test(m)) return 'Your session expired. Please sign in again.';
+    return m;
+  }
+
+  // ---------- auth ----------
+  async function boot() {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) return view('loginView');
+    const { data, error } = await sb.from('site_editors').select('site').eq('site', SITE);
+    if (error || !data.length) return view('denyView');
+    view('dashView');
+    load();
+  }
+  $('loginForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const email = $('lEmail').value.trim(), password = $('lPw').value;
+    if (!email || !password) return showErr($('loginErr'), 'Enter your email and password.');
+    $('loginBtn').disabled = true; showErr($('loginErr'), '');
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    $('loginBtn').disabled = false;
+    if (error) return showErr($('loginErr'), friendly(error));
+    $('lPw').value = '';
+    boot();
+  });
+  async function signOut() { await sb.auth.signOut(); view('loginView'); }
+  $('outBtn').onclick = signOut;
+
+  // ---------- list ----------
+  async function load() {
+    const { data, error } = await sb.from('staff').select('*').eq('site', SITE).order('sort_order').order('created_at');
+    if (error) return toast(friendly(error), false);
+    staff = data; render();
+  }
+  function render() {
+    const list = $('list'); list.innerHTML = '';
+    if (!staff.length) {
+      list.innerHTML = '<div class="empty"><h2>No team members yet</h2><p>Add your first team member and they\'ll appear on your website.</p></div>';
+      const b = document.createElement('button'); b.className = 'btn btn-red'; b.type = 'button';
+      b.innerHTML = '<svg class="icon"><use href="#i-plus"/></svg>Add team member'; b.onclick = () => openEditor();
+      list.querySelector('.empty').append(b); return;
+    }
+    staff.forEach((m, i) => {
+      const row = document.createElement('div'); row.className = 'row';
+      const ord = document.createElement('div'); ord.className = 'order';
+      const up = document.createElement('button'); up.type = 'button'; up.innerHTML = '<svg class="icon"><use href="#i-up"/></svg>'; up.setAttribute('aria-label', `Move ${m.name} up`); up.disabled = i === 0; up.onclick = () => move(i, -1);
+      const dn = document.createElement('button'); dn.type = 'button'; dn.innerHTML = '<svg class="icon"><use href="#i-down"/></svg>'; dn.setAttribute('aria-label', `Move ${m.name} down`); dn.disabled = i === staff.length - 1; dn.onclick = () => move(i, 1);
+      ord.append(up, dn);
+      let th;
+      if (m.photo_path) { th = new Image(); th.src = photoUrl(m.photo_path); th.alt = ''; th.className = 'thumb'; }
+      else { th = document.createElement('div'); th.className = 'thumb mono'; th.textContent = initials(m.name); }
+      const who = document.createElement('div'); who.className = 'who';
+      const nm = document.createElement('strong'); nm.textContent = m.name;
+      const rl = document.createElement('span'); rl.textContent = m.role || 'No title';
+      who.append(nm, rl);
+      if (!m.photo_path) { const em = document.createElement('em'); em.textContent = 'No photo yet'; who.append(em); }
+      const chip = document.createElement('span'); chip.className = 'chip ' + (m.published ? 'on' : 'off'); chip.textContent = m.published ? 'On website' : 'Hidden';
+      const acts = document.createElement('div'); acts.className = 'acts';
+      const ed = document.createElement('button'); ed.type = 'button'; ed.className = 'btn btn-line btn-sm'; ed.textContent = 'Edit'; ed.onclick = () => openEditor(m);
+      const del = document.createElement('button'); del.type = 'button'; del.className = 'btn btn-ghost btn-sm'; del.textContent = 'Remove'; del.onclick = () => askDelete(m);
+      acts.append(ed, del);
+      row.append(ord, th, who, chip, acts); list.append(row);
+    });
+  }
+  async function move(i, dir) {
+    const j = i + dir; if (j < 0 || j >= staff.length) return;
+    [staff[i], staff[j]] = [staff[j], staff[i]];
+    render();
+    const updates = staff.map((m, k) => ({ m, order: (k + 1) * 10 })).filter(x => x.m.sort_order !== x.order);
+    const res = await Promise.all(updates.map(x => sb.from('staff').update({ sort_order: x.order }).eq('id', x.m.id)));
+    const bad = res.find(r => r.error);
+    if (bad) { toast(friendly(bad.error), false); return load(); }
+    updates.forEach(x => x.m.sort_order = x.order);
+    toast('Order saved');
+  }
+
+  // ---------- delete ----------
+  let pendingDel = null;
+  function askDelete(m) {
+    pendingDel = m;
+    $('delText').textContent = `${m.name} will be removed from your website and the portal. This can't be undone.`;
+    openModal($('delModal'));
+  }
+  $('delGo').onclick = async () => {
+    const m = pendingDel; if (!m) return;
+    $('delGo').disabled = true;
+    const { error } = await sb.from('staff').delete().eq('id', m.id);
+    $('delGo').disabled = false;
+    if (error) return toast(friendly(error), false);
+    if (m.photo_path) await sb.storage.from(BUCKET).remove([m.photo_path]);
+    closeModal($('delModal')); toast(`${m.name} removed`); load();
+  };
+
+  // ---------- photo cropper ----------
+  const cv = $('cv'), ctx = cv.getContext('2d'), stage = $('stage');
+  const OUT_W = 800, OUT_H = 1000;
+  let img = null, scale = 1, base = 1, ox = 0, oy = 0, photoState = 'none'; // none | existing | new | removed
+  function fitBase() { base = Math.max(OUT_W / img.naturalWidth, OUT_H / img.naturalHeight); }
+  function clamp() {
+    const w = img.naturalWidth * base * scale, h = img.naturalHeight * base * scale;
+    ox = Math.min(0, Math.max(OUT_W - w, ox)); oy = Math.min(0, Math.max(OUT_H - h, oy));
+  }
+  function draw() {
+    ctx.fillStyle = '#f3f1ee'; ctx.fillRect(0, 0, OUT_W, OUT_H);
+    if (!img) return;
+    clamp();
+    ctx.drawImage(img, ox, oy, img.naturalWidth * base * scale, img.naturalHeight * base * scale);
+  }
+  function setStage(mode) {
+    const has = mode === 'new' || mode === 'existing';
+    $('drop').hidden = has; stage.classList.toggle('has', has);
+    $('zoomRow').hidden = mode !== 'new'; $('cropTip').hidden = mode !== 'new';
+    $('photoActs').hidden = !has;
+    stage.style.cursor = mode === 'new' ? '' : (has ? 'default' : '');
+    if (!has) { img = null; draw(); }
+  }
+  function loadImage(src, cross) {
+    return new Promise((ok, no) => { const im = new Image(); if (cross) im.crossOrigin = 'anonymous'; im.onload = () => ok(im); im.onerror = no; im.src = src; });
+  }
+  async function takeFile(f) {
+    if (!f) return;
+    if (!/^image\//.test(f.type) && !/\.(heic|heif)$/i.test(f.name)) return showErr($('editErr'), 'Please choose an image file (JPG, PNG or HEIC).');
+    if (f.size > 30 * 1024 * 1024) return showErr($('editErr'), 'That photo is too large. Please use one under 30 MB.');
+    const url = URL.createObjectURL(f);
+    try {
+      img = await loadImage(url);
+    } catch { return showErr($('editErr'), 'This browser can\'t open that photo format. Please try a JPG or PNG.'); }
+    showErr($('editErr'), '');
+    fitBase(); scale = 1; $('zoom').value = 1;
+    ox = (OUT_W - img.naturalWidth * base) / 2;
+    oy = (OUT_H - img.naturalHeight * base) / 2.6; // sit slightly high: faces are usually in the upper third
+    photoState = 'new'; setStage('new'); draw();
+  }
+  $('drop').onclick = () => $('file').click();
+  $('replaceBtn').onclick = () => $('file').click();
+  $('file').onchange = e => { takeFile(e.target.files[0]); e.target.value = ''; };
+  $('removePhotoBtn').onclick = () => { photoState = editing && editing.photo_path ? 'removed' : 'none'; setStage('none'); };
+  ['dragenter', 'dragover'].forEach(ev => stage.addEventListener(ev, e => { e.preventDefault(); stage.classList.add('drag'); }));
+  ['dragleave', 'drop'].forEach(ev => stage.addEventListener(ev, e => { e.preventDefault(); stage.classList.remove('drag'); }));
+  stage.addEventListener('drop', e => takeFile(e.dataTransfer.files[0]));
+  $('zoom').oninput = e => {
+    if (!img) return;
+    const ns = +e.target.value, cx = OUT_W / 2, cy = OUT_H / 2;
+    ox = cx - (cx - ox) * ns / scale; oy = cy - (cy - oy) * ns / scale; scale = ns; draw();
+  };
+  let dragging = null;
+  stage.addEventListener('pointerdown', e => {
+    if (photoState !== 'new' || !img) return;
+    dragging = { x: e.clientX, y: e.clientY, ox, oy, k: OUT_W / stage.clientWidth };
+    stage.setPointerCapture(e.pointerId);
+  });
+  stage.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    ox = dragging.ox + (e.clientX - dragging.x) * dragging.k; oy = dragging.oy + (e.clientY - dragging.y) * dragging.k; draw();
+  });
+  ['pointerup', 'pointercancel'].forEach(ev => stage.addEventListener(ev, () => dragging = null));
+  function exportPhoto() {
+    return new Promise(ok => cv.toBlob(b => {
+      if (b && b.type === 'image/webp') return ok({ blob: b, ext: 'webp', type: 'image/webp' });
+      cv.toBlob(j => ok({ blob: j, ext: 'jpg', type: 'image/jpeg' }), 'image/jpeg', 0.9); // Safari can't encode WebP
+    }, 'image/webp', 0.88));
+  }
+
+  // ---------- add / edit ----------
+  let editing = null;
+  async function openEditor(m = null) {
+    editing = m;
+    $('editTitle').textContent = m ? `Edit ${m.name}` : 'Add team member';
+    $('fName').value = m ? m.name : ''; $('fRole').value = m ? m.role : ''; $('fBio').value = m ? m.bio : '';
+    $('fPub').checked = m ? m.published : true; $('bioCount').textContent = `${$('fBio').value.length} / 700`;
+    showErr($('editErr'), '');
+    photoState = 'none'; setStage('none');
+    openModal($('editModal'));
+    $('fName').focus();
+    if (m && m.photo_path) {
+      try {
+        img = await loadImage(photoUrl(m.photo_path));
+        fitBase(); scale = 1; ox = 0; oy = 0; photoState = 'existing'; setStage('existing'); draw();
+      } catch { /* show the upload box if the old photo can't load */ }
+    }
+  }
+  $('addBtn').onclick = () => openEditor();
+  $('fBio').oninput = e => $('bioCount').textContent = `${e.target.value.length} / 700`;
+  $('editForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const name = $('fName').value.trim();
+    if (!name) { showErr($('editErr'), 'Please enter a name.'); return $('fName').focus(); }
+    const btn = $('saveBtn'); btn.disabled = true; btn.textContent = 'Saving…'; showErr($('editErr'), '');
+    try {
+      const row = { site: SITE, name, role: $('fRole').value.trim(), bio: $('fBio').value.trim(), published: $('fPub').checked };
+      const oldPath = editing && editing.photo_path;
+      let newPath = null;
+      if (photoState === 'new') {
+        const { blob, ext, type } = await exportPhoto();
+        newPath = `${SITE}/${crypto.randomUUID()}.${ext}`;
+        const up = await sb.storage.from(BUCKET).upload(newPath, blob, { contentType: type, cacheControl: '31536000' });
+        if (up.error) throw up.error;
+        row.photo_path = newPath;
+      } else if (photoState === 'removed') {
+        row.photo_path = null;
+      }
+      let res;
+      if (editing) res = await sb.from('staff').update(row).eq('id', editing.id);
+      else {
+        row.sort_order = (staff.reduce((mx, s) => Math.max(mx, s.sort_order), 0)) + 10;
+        res = await sb.from('staff').insert(row);
+      }
+      if (res.error) { if (newPath) await sb.storage.from(BUCKET).remove([newPath]); throw res.error; }
+      if (oldPath && (photoState === 'new' || photoState === 'removed')) await sb.storage.from(BUCKET).remove([oldPath]);
+      closeModal($('editModal'));
+      toast(editing ? 'Changes saved' : `${name} added`);
+      load();
+    } catch (err) {
+      showErr($('editErr'), friendly(err));
+    } finally { btn.disabled = false; btn.textContent = 'Save'; }
+  });
+
+  // ---------- password ----------
+  $('pwBtn').onclick = () => { $('pw1').value = $('pw2').value = ''; showErr($('pwErr'), ''); openModal($('pwModal')); $('pw1').focus(); };
+  $('pwForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const a = $('pw1').value, b = $('pw2').value;
+    if (a.length < 10) return showErr($('pwErr'), 'Use at least 10 characters.');
+    if (a !== b) return showErr($('pwErr'), 'The two passwords don\'t match.');
+    $('pwSave').disabled = true;
+    const { error } = await sb.auth.updateUser({ password: a });
+    $('pwSave').disabled = false;
+    if (error) return showErr($('pwErr'), friendly(error));
+    closeModal($('pwModal')); toast('Password updated');
+  });
+
+  sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') view('loginView'); });
+  boot();
+</script>
+</body>
+</html>
