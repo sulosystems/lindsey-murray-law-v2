@@ -126,6 +126,13 @@
   .toast.show { opacity: 1; transform: translateX(-50%); }
   .toast.ok { border-left-color: #5fb784; }
 
+  .profile { display: flex; align-items: center; gap: 1.4rem; background: #fff; border: 1px solid var(--line); border-top: 3px solid var(--red); padding: 1.2rem 1.4rem; margin-bottom: 2.8rem; flex-wrap: wrap; }
+  .profile .thumb { width: 88px; }
+  .profile .who { flex: 1; min-width: 200px; }
+  .profile .who p { font-size: .9rem; color: var(--muted); margin-top: .2rem; }
+  .sheet.photo-only { width: min(420px, 100%); }
+  .sheet.photo-only .edit-grid { grid-template-columns: 1fr; }
+  .sheet.photo-only .fields { display: none; }
   .demo-banner { background: #fff8e6; border: 1px solid #ecd9a3; border-left: 4px solid #d9a21b; padding: .8rem 1rem; font-size: .93rem; margin-bottom: 1.8rem; }
   .pfoot { text-align: center; font-size: .8rem; color: var(--grey); padding: 1.4rem 0 1.8rem; }
 
@@ -170,7 +177,7 @@
     <form class="login" id="loginForm" novalidate>
       <div class="eyebrow">Website Portal</div>
       <h1>Sign in</h1>
-      <p class="sub">Manage the team members shown on your website.</p>
+      <p class="sub">Manage your photo and the team members shown on your website.</p>
       <div class="err" id="loginErr" hidden></div>
       <div class="field"><label for="lEmail">Email</label><input id="lEmail" type="email" autocomplete="username" required></div>
       <div class="field"><label for="lPw">Password</label><input id="lPw" type="password" autocomplete="current-password" required></div>
@@ -190,10 +197,19 @@
 
   <!-- Dashboard -->
   <section id="dashView" hidden>
-    <div class="demo-banner" id="demoBanner" hidden><strong>Demo mode.</strong> You're editing a sample team. Changes only show on the website preview, never on the live site.</div>
+    <div class="demo-banner" id="demoBanner" hidden><strong>Demo mode.</strong> You're editing a sample team and photo. Changes only show on the website preview, never on the live site.</div>
+    <div class="eyebrow">Your Website</div>
+    <h1 style="font-size:clamp(2rem,4vw,2.6rem);margin-bottom:1rem">Attorney Photo</h1>
+    <div class="profile">
+      <div class="thumb mono" id="profThumb">LM</div>
+      <div class="who"><strong>Lindsey Murray</strong><p id="profText">Shown in the "Lindsey Murray's Background" section. Until a photo is added, the firm logo shows there.</p></div>
+      <div class="acts">
+        <button class="btn btn-red btn-sm" type="button" id="profBtn">Upload photo</button>
+        <button class="btn btn-ghost btn-sm" type="button" id="profRemove" hidden>Remove</button>
+      </div>
+    </div>
     <div class="dash-head">
       <div>
-        <div class="eyebrow">Your Website</div>
         <h1>Team Members</h1>
         <p>Add your staff, upload their headshots and choose the order they appear in. Changes show on your website as soon as you save.</p>
       </div>
@@ -231,7 +247,7 @@
           </div>
           <p class="tip" id="cropTip" hidden>Drag the photo to position it. Use zoom to frame the face.</p>
         </div>
-        <div>
+        <div class="fields">
           <div class="field"><label for="fName">Full name</label><input id="fName" maxlength="120" required placeholder="e.g. Jane Smith"></div>
           <div class="field"><label for="fRole">Title</label><input id="fRole" maxlength="120" placeholder="e.g. Paralegal, Legal Assistant, Office Manager"></div>
           <div class="field"><label for="fBio">Short bio <span style="text-transform:none;letter-spacing:0;font-weight:500;color:var(--muted)">(optional)</span></label><textarea id="fBio" maxlength="700" placeholder="A few sentences about their background and what they help clients with."></textarea><div class="hint"><span>Two to four sentences works best.</span><span id="bioCount">0 / 700</span></div></div>
@@ -343,7 +359,33 @@
   $('outBtn').onclick = signOut;
 
   // ---------- list ----------
+  let profile = null;
+  async function loadProfile() {
+    const { data, error } = await sb.from('site_profile').select('*').eq('site', SITE).maybeSingle();
+    if (error) return toast(friendly(error), false);
+    profile = data;
+    const p = profile && profile.attorney_photo_path, old = $('profThumb');
+    let th;
+    if (p) { th = new Image(); th.src = photoUrl(p); th.alt = ''; th.className = 'thumb'; }
+    else { th = document.createElement('div'); th.className = 'thumb mono'; th.textContent = 'LM'; }
+    th.id = 'profThumb'; old.replaceWith(th);
+    $('profBtn').textContent = p ? 'Change photo' : 'Upload photo';
+    $('profRemove').hidden = !p;
+    $('profText').textContent = p ? 'Showing in the "Lindsey Murray\'s Background" section on your website.' : 'Shown in the "Lindsey Murray\'s Background" section. Until a photo is added, the firm logo shows there.';
+  }
+  async function setProfilePhoto(path) {
+    const oldPath = profile && profile.attorney_photo_path;
+    const { error } = await sb.from('site_profile').upsert({ site: SITE, attorney_photo_path: path, updated_at: new Date().toISOString() });
+    if (error) throw error;
+    if (oldPath && oldPath !== path) await sb.storage.from(BUCKET).remove([oldPath]);
+  }
+  $('profBtn').onclick = () => openEditor(null, true);
+  $('profRemove').onclick = async () => {
+    try { await setProfilePhoto(null); toast('Photo removed. The logo shows again.'); loadProfile(); }
+    catch (err) { toast(friendly(err), false); }
+  };
   async function load() {
+    loadProfile();
     const { data, error } = await sb.from('staff').select('*').eq('site', SITE).order('sort_order').order('created_at');
     if (error) return toast(friendly(error), false);
     staff = data; render();
@@ -451,6 +493,7 @@
   $('replaceBtn').onclick = () => $('file').click();
   $('file').onchange = e => { takeFile(e.target.files[0]); e.target.value = ''; };
   $('removePhotoBtn').onclick = () => { photoState = editing && editing.photo_path ? 'removed' : 'none'; setStage('none'); };
+  // (in attorney mode, removing here just clears the picker; the Remove button on the dashboard removes the saved photo)
   ['dragenter', 'dragover'].forEach(ev => stage.addEventListener(ev, e => { e.preventDefault(); stage.classList.add('drag'); }));
   ['dragleave', 'drop'].forEach(ev => stage.addEventListener(ev, e => { e.preventDefault(); stage.classList.remove('drag'); }));
   stage.addEventListener('drop', e => takeFile(e.dataTransfer.files[0]));
@@ -478,15 +521,22 @@
   }
 
   // ---------- add / edit ----------
-  let editing = null;
-  async function openEditor(m = null) {
-    editing = m;
-    $('editTitle').textContent = m ? `Edit ${m.name}` : 'Add team member';
+  let editing = null, attorneyMode = false;
+  async function openEditor(m = null, attorney = false) {
+    editing = m; attorneyMode = attorney;
+    $('editForm').classList.toggle('photo-only', attorney);
+    document.querySelector('#stage').previousElementSibling.textContent = attorney ? 'Photo of Lindsey' : 'Headshot';
+    $('editTitle').textContent = attorney ? 'Attorney photo' : m ? `Edit ${m.name}` : 'Add team member';
     $('fName').value = m ? m.name : ''; $('fRole').value = m ? m.role : ''; $('fBio').value = m ? m.bio : '';
     $('fPub').checked = m ? m.published : true; $('bioCount').textContent = `${$('fBio').value.length} / 700`;
     showErr($('editErr'), '');
     photoState = 'none'; setStage('none');
     openModal($('editModal'));
+    if (attorney) {
+      const p = profile && profile.attorney_photo_path;
+      if (p) try { img = await loadImage(photoUrl(p)); fitBase(); scale = 1; ox = 0; oy = 0; photoState = 'existing'; setStage('existing'); draw(); } catch {}
+      return;
+    }
     $('fName').focus();
     if (m && m.photo_path) {
       try {
@@ -499,6 +549,7 @@
   $('fBio').oninput = e => $('bioCount').textContent = `${e.target.value.length} / 700`;
   $('editForm').addEventListener('submit', async e => {
     e.preventDefault();
+    if (attorneyMode) return saveAttorney();
     const name = $('fName').value.trim();
     if (!name) { showErr($('editErr'), 'Please enter a name.'); return $('fName').focus(); }
     const btn = $('saveBtn'); btn.disabled = true; btn.textContent = 'Saving…'; showErr($('editErr'), '');
@@ -530,6 +581,23 @@
       showErr($('editErr'), friendly(err));
     } finally { btn.disabled = false; btn.textContent = 'Save'; }
   });
+
+  async function saveAttorney() {
+    if (photoState !== 'new') { if (photoState === 'existing') return closeModal($('editModal')); return showErr($('editErr'), 'Please choose a photo first.'); }
+    const btn = $('saveBtn'); btn.disabled = true; btn.textContent = 'Saving…'; showErr($('editErr'), '');
+    let newPath = null;
+    try {
+      const { blob, ext, type } = await exportPhoto();
+      newPath = `${SITE}/attorney-${crypto.randomUUID()}.${ext}`;
+      const up = await sb.storage.from(BUCKET).upload(newPath, blob, { contentType: type, cacheControl: '31536000' });
+      if (up.error) throw up.error;
+      await setProfilePhoto(newPath);
+      closeModal($('editModal')); toast('Photo saved. It\'s on your website now.'); loadProfile();
+    } catch (err) {
+      if (newPath) await sb.storage.from(BUCKET).remove([newPath]);
+      showErr($('editErr'), friendly(err));
+    } finally { btn.disabled = false; btn.textContent = 'Save'; }
+  }
 
   // ---------- password ----------
   $('pwBtn').onclick = () => { $('pw1').value = $('pw2').value = ''; showErr($('pwErr'), ''); openModal($('pwModal')); $('pw1').focus(); };

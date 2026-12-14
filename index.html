@@ -158,6 +158,7 @@
   .about-fig { position: relative; padding: 0 30px 30px 0; }
   .about-fig::before { content: ""; position: absolute; right: 0; bottom: 0; width: 70%; height: 70%; border: 3px solid var(--red); z-index: 0; }
   .about-fig img { position: relative; z-index: 1; width: 100%; height: auto; aspect-ratio: 1; box-shadow: var(--shadow); }
+  .about-fig img.photo { aspect-ratio: 4/5; object-fit: cover; }
   .about .role { font-family: var(--cond); color: var(--red); font-size: 1.15rem; font-weight: 600; margin: .6rem 0 1.4rem; }
   .about p { margin-bottom: 1.1rem; }
   .cred-list { list-style: none; margin: 1.8rem 0 2.2rem; border-top: 2px solid var(--char); }
@@ -491,7 +492,7 @@
   <section class="about" id="attorney">
     <div class="container">
       <div class="about-fig rv">
-        <img src="assets/lindsey-logo.png" alt="Lindsey Murray, Attorney at Law logo" width="500" height="500" loading="lazy">
+        <img id="attorneyImg" src="assets/lindsey-logo.png" alt="Lindsey Murray, Attorney at Law logo" width="500" height="500" loading="lazy">
       </div>
       <div class="rv d1">
         <div class="eyebrow">About Lindsey</div>
@@ -776,6 +777,14 @@
   (async () => {
     const SB = 'https://cgoihmrqqferwgxrfowa.supabase.co', KEY = 'sb_publishable_HBw5Nvq--sXH11ghig_p2A_rd5BZFWQ';
     const SITE = new URLSearchParams(location.search).get('team') === 'demo' ? 'demo' : 'lindsey-murray'; // ?team=demo previews the sample team used for portal demos
+    // Attorney photo (set in the portal) replaces the logo in the About section
+    fetch(`${SB}/rest/v1/site_profile?select=attorney_photo_path&site=eq.${SITE}`, { headers: { apikey: KEY } })
+      .then(r => r.ok ? r.json() : []).then(rows => {
+        const p = rows[0] && rows[0].attorney_photo_path; if (!p) return;
+        const im = new Image();
+        im.onload = () => { const el = document.getElementById('attorneyImg'); el.src = im.src; el.alt = 'Lindsey Murray, Attorney at Law'; el.width = 800; el.height = 1000; el.classList.add('photo'); };
+        im.src = `${SB}/storage/v1/object/public/headshots/${p}`;
+      }).catch(() => {});
     try {
       const r = await fetch(`${SB}/rest/v1/staff?select=name,role,bio,photo_path&site=eq.${SITE}&published=is.true&order=sort_order.asc,created_at.asc`, { headers: { apikey: KEY } });
       if (!r.ok) return;
